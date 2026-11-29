@@ -1,0 +1,85 @@
+name: Rev I industrial design and native verification
+on:
+  push:
+    paths: ['revi/**', '.github/workflows/revi.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash restore-project.sh
+      - name: Restore Rev H source
+        run: |
+          python3 -m pip install shapely==2.1.2 networkx==3.6.1
+          python3 revf/prepare.py project
+          python3 revg/prepare.py project
+          python3 revh/prepare.py project
+          python3 revh/normalize.py project/hardware/PocketProbeX.kicad_pcb
+          python3 revh/polish.py project
+      - name: Pinned native KiCad
+        run: |
+          docker pull kicad/kicad:10.0.8
+          mkdir -p "$RUNNER_TEMP/ppx-bin"
+          cat > "$RUNNER_TEMP/ppx-bin/kicad-cli" <<'SH'
+          #!/bin/bash
+          exec docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD:/work" -w /work --entrypoint kicad-cli kicad/kicad:10.0.8 "$@"
+          SH
+          chmod +x "$RUNNER_TEMP/ppx-bin/kicad-cli"
+          echo "$RUNNER_TEMP/ppx-bin" >> "$GITHUB_PATH"
+      - name: Save and verify clean baseline
+        run: |
+          mkdir -p project/validation/revi
+          kicad-cli version
+          kicad-cli pcb drc --refill-zones --save-board --schematic-parity --exit-code-violations -o project/validation/revi/baseline.rpt project/hardware/PocketProbeX.kicad_pcb
+          cp -r project/hardware "$RUNNER_TEMP/baseline"
+      - name: Refine board and verify
+        run: |
+          python3 revi/finish.py project
+          kicad-cli pcb drc --refill-zones --save-board --schematic-parity --format json -o project/validation/revi/initial.json project/hardware/PocketProbeX.kicad_pcb
+          kicad-cli pcb drc --schematic-parity -o project/validation/revi/drc.rpt project/hardware/PocketProbeX.kicad_pcb
+          cat project/validation/revi/drc.rpt
+          kicad-cli pcb drc --schematic-parity --exit-code-violations -o project/validation/revi/final.rpt project/hardware/PocketProbeX.kicad_pcb
+          kicad-cli sch erc --exit-code-violations -o project/validation/revi/erc.rpt project/hardware/PocketProbeX.kicad_sch
+      - name: Host tests
+        run: |
+          cd project
+          gcc -std=c11 -Wall -Wextra -Werror -pedantic -I firmware firmware/ppx_core.c tests/test_core.c -lm -o /tmp/core && /tmp/core
+          gcc -std=c11 -Wall -Wextra -Werror -pedantic -I firmware firmware/ppx_core.c firmware/ppx_ui.c tests/test_ui.c -lm -o /tmp/ui && /tmp/ui
+      - name: Render and package
+        if: always()
+        run: |
+          mkdir -p project/validation/revi
+          cp revi/enclosure.scad project/mechanical/enclosure_concept.scad
+          cp -r revg/target project/firmware/target
+          cp revi/README.md project/README.md
+          cp revh/FIRMWARE.md project/firmware/README.md
+          cd project
+          kicad-cli pcb render --side top --width 2000 --height 1700 -o validation/revi/top.png hardware/PocketProbeX.kicad_pcb || true
+          kicad-cli pcb render --side bottom --width 2000 --height 1700 -o validation/revi/bottom.png hardware/PocketProbeX.kicad_pcb || true
+          zip -qr ../PocketProbeX_RevI.zip README.md hardware firmware mechanical docs tests validation/revi
+          cd hardware
+          zip -qr ../../PocketProbeX_RevI_KiCad.zip . -x '*.kicad_prl' '*.lck'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: RevI-native
+          path: |
+            PocketProbeX_RevI.zip
+            PocketProbeX_RevI_KiCad.zip
+      - name: Commit verified deliverables only
+        if: success()
+        run: |
+          mkdir -p release/RevI
+          cp PocketProbeX_RevI.zip PocketProbeX_RevI_KiCad.zip release/RevI/
+          cp project/validation/revi/{top.png,bottom.png,drc.rpt,erc.rpt,final.rpt,optimization.json} release/RevI/
+          cp revi/README.md release/RevI/README.md
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add release/RevI
+          if ! git diff --cached --quiet; then
+            git commit -m 'Publish verified PocketProbe Pro X Rev I design package'
+            git push origin HEAD:main
+          fi
