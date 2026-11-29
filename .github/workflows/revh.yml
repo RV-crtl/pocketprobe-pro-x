@@ -1,0 +1,48 @@
+name: Rev H native layout validation
+on:
+  push:
+    paths: ['revh/**', '.github/workflows/revh.yml']
+  workflow_dispatch:
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash restore-project.sh
+      - run: python3 revf/prepare.py project && python3 revg/prepare.py project && python3 revh/prepare.py project
+      - run: |
+          sudo add-apt-repository --yes ppa:kicad/kicad-10.0-releases
+          sudo apt-get update
+          sudo apt-get install -y kicad kicad-packages3d
+          kicad-cli version
+      - name: Native cleanup and verification
+        run: |
+          mkdir -p project/validation/revh
+          /usr/bin/python3 revh/cleanup.py project/hardware/PocketProbeX.kicad_pcb project/validation/revh
+          cat project/validation/revh/drc.rpt
+          kicad-cli sch erc --exit-code-violations -o project/validation/revh/erc.rpt project/hardware/PocketProbeX.kicad_sch
+          cat project/validation/revh/erc.rpt
+      - name: Compare without project rules
+        if: always()
+        run: |
+          mkdir -p /tmp/standalone
+          cp project/hardware/PocketProbeX.kicad_pcb /tmp/standalone/
+          kicad-cli pcb drc -o project/validation/revh/standalone.rpt /tmp/standalone/PocketProbeX.kicad_pcb || true
+          head -12 project/validation/revh/standalone.rpt
+      - name: Render and package
+        if: always()
+        run: |
+          cp revh/enclosure.scad project/mechanical/enclosure_concept.scad
+          cp -r revg/target project/firmware/target
+          cp revh/README.md project/README.md
+          cd project
+          kicad-cli pcb render --side top --width 1800 --height 1500 -o validation/revh/top.png hardware/PocketProbeX.kicad_pcb || true
+          kicad-cli pcb render --side bottom --width 1800 --height 1500 -o validation/revh/bottom.png hardware/PocketProbeX.kicad_pcb || true
+          zip -qr ../PocketProbeX_RevH.zip README.md hardware firmware mechanical docs tests validation/revh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: RevH-native
+          path: PocketProbeX_RevH.zip
+      - name: Final native gate
+        run: kicad-cli pcb drc --schematic-parity --exit-code-violations -o /tmp/final.rpt project/hardware/PocketProbeX.kicad_pcb
