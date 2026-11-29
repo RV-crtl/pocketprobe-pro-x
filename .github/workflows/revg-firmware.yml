@@ -8,16 +8,22 @@ on:
 jobs:
   firmware:
     runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [stm32, esp32]
     steps:
       - uses: actions/checkout@v4
       - run: bash restore-project.sh
       - run: python3 revf/prepare.py project
       - run: cp -r revg/target project/firmware/target
       - run: python3 -m pip install platformio
-      - run: pio run -d project/firmware/target
+      - run: pio run -d project/firmware/target -e ${{ matrix.target }}
       - uses: actions/upload-artifact@v4
         with:
-          name: RevG-target-firmware
+          name: RevG-${{ matrix.target }}-firmware
           path: |
-            project/firmware/target/.pio/build/stm32/firmware.bin
-            project/firmware/target/.pio/build/esp32/firmware.bin
+            project/firmware/target/.pio/build/${{ matrix.target }}/firmware.bin
+            project/firmware/target/.pio/build/${{ matrix.target }}/firmware.elf
+            project/firmware/target/.pio/build/${{ matrix.target }}/bootloader.bin
+            project/firmware/target/.pio/build/${{ matrix.target }}/partitions.bin
