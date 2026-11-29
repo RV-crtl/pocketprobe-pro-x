@@ -30,6 +30,12 @@ jobs:
           cat validation/revg/erc.rpt validation/revg/drc.rpt
           printf 'ERC=%s DRC=%s\n' "$erc" "$drc" | tee validation/revg/status.txt
           test "$erc" = 0 && test "$drc" = 0
+      - name: Render actual board
+        if: always()
+        run: |
+          cd project
+          kicad-cli pcb render --side top --width 1800 --height 1400 -o validation/revg/top.png hardware/PocketProbeX.kicad_pcb || true
+          kicad-cli pcb render --side bottom --width 1800 --height 1400 -o validation/revg/bottom.png hardware/PocketProbeX.kicad_pcb || true
       - name: Package editable project and reports
         if: always()
         run: |

@@ -61,3 +61,35 @@ route.update(tracks=t,track_widths_mm=w,vias=v)
 (val/"final_route.json").write_text(json.dumps(route))
 (val/"rev_g_changes.json").write_text(json.dumps({"removed_tracks":len(rt),"added_tracks":len(p["at"]),"removed_vias":len(rv),"added_vias":len(p["av"]),"moves":p["moves"],"native_check_required":True},indent=2))
 print("Rev G",len(t),"tracks",len(v),"vias; three passives relocated")
+
+# Remove the two 50 um orphan stubs identified by native KiCad; match net/layer/location/length.
+import math
+matches=[("OHM_ADC","F.Cu",(129.5,120.2)),("ETH_CS","B.Cu",(155.5,91.75))]
+removed=[]
+lines=[]
+for line in pcb.read_text().splitlines():
+    if line.startswith("(segment "):
+        a=re.search(r'\(start ([\d.]+) ([\d.]+)\)',line)
+        b=re.search(r'\(end ([\d.]+) ([\d.]+)\)',line)
+        n=re.search(r'\(net (\d+)\)',line)
+        l=re.search(r'\(layer "([^"]+)"\)',line)
+        if a and b and n and l:
+            A=tuple(map(float,a.groups()));B=tuple(map(float,b.groups()))
+            match=next((m for m in matches if int(n[1])==nets[m[0]] and l[1]==m[1] and abs(math.dist(A,B)-.05)<.0001 and min(math.dist(A,m[2]),math.dist(B,m[2]))<.0001),None)
+            if match:
+                removed.append((match,A,B))
+                continue
+    lines.append(line)
+assert len(removed)==2,removed
+pcb.write_text("\n".join(lines)+"\n")
+# Match route geometry records to the final physical PCB.
+route=json.loads((val/"final_route.json").read_text())
+indices=[]
+for i,(n,l,a,b) in enumerate(route["tracks"]):
+    A=(a[0]+100,a[1]+75);B=(b[0]+100,b[1]+75)
+    if any(n==m[0] and layers[l]==m[1] and ((math.dist(A,C)<.0001 and math.dist(B,D)<.0001) or (math.dist(A,D)<.0001 and math.dist(B,C)<.0001)) for m,C,D in removed):indices.append(i)
+assert len(indices)==2,indices
+for i in reversed(indices):
+    route["tracks"].pop(i);route["track_widths_mm"].pop(i)
+(val/"final_route.json").write_text(json.dumps(route))
+print("Removed two native-reported dangling track stubs; tracks",len(route["tracks"]))
