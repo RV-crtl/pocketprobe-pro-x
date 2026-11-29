@@ -53,4 +53,6 @@ jobs:
           name: RevH-build
           path: PocketProbeX_RevH.zip
       - name: Final native gate
-        run: kicad-cli pcb drc --schematic-parity --exit-code-violations -o project/validation/revh/final.rpt project/hardware/PocketProbeX.kicad_pcb
+        run: |
+          kicad-cli pcb drc --schematic-parity --exit-code-violations -o project/validation/revh/final.rpt project/hardware/PocketProbeX.kicad_pcb
+          kicad-cli sch erc --exit-code-violations -o project/validation/revh/final_erc.rpt project/hardware/PocketProbeX.kicad_sch
