@@ -1,0 +1,41 @@
+{
+  "revision": "I",
+  "board_envelope_mm": [
+    96,
+    84
+  ],
+  "corner_radius_mm": 5.0,
+  "board_area_before_mm2": 8064,
+  "board_area_after_mm2": 8042.54,
+  "tracks_before": 3576,
+  "tracks_after": 3530,
+  "collinear_merges": 46,
+  "low_speed_shortcuts": 0,
+  "track_length_before_mm": 5251.093,
+  "track_length_after_mm": 5251.093,
+  "shortening_mm": 0.0,
+  "vias_before": 535,
+  "vias_after": 535,
+  "component_positions_changed": 0,
+  "artwork_objects_added": 56,
+  "added_labels": [
+    "UART / I2C",
+    "CONTROL",
+    "STM32 / ESP32",
+    "SERVICE",
+    "REGULATED 5V ONLY",
+    "PPX",
+    "FIELD LAB",
+    "01 / ANALOG",
+    "02 / DIGITAL",
+    "03 / BUS I/O",
+    "PRO X",
+    "REV I",
+    "6 LAYER",
+    "DESIGN PROTOTYPE",
+    "LOGIC",
+    "CH2",
+    "5V"
+  ],
+  "rule_changes": false
+}
