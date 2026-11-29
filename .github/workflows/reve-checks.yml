@@ -23,7 +23,26 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: bash restore-project.sh
-      - run: sudo apt-get update && sudo apt-get install -y kicad
+      - name: Install compatible KiCad from official stable PPA
+        run: |
+          sudo add-apt-repository --yes ppa:kicad/kicad-10.0-releases
+          sudo apt-get update
+          sudo apt-get install -y kicad
+          kicad-cli version
+          kicad-cli sch erc --help
+          kicad-cli pcb drc --help
+      - name: Inspect archived hardware and display integration
+        run: |
+          find project -maxdepth 3 -type f | grep -E 'firmware|native_check|netlist|remaining_connections|BOM|bom|kicad_pro
+      - run: bash project/tools/native_check.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-kicad-reports
+          path: project/validation/native_*
+ | head -100
+          grep -inE 'TFT|ST7789|LCD|DISPLAY' project/hardware/*.kicad_sch | cut -c1-240 | head -80 || true
+          find project -iname '*remaining*' -exec cat {} \\;
       - run: bash project/tools/native_check.sh
       - uses: actions/upload-artifact@v4
         if: always()
