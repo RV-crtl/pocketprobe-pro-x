@@ -35,9 +35,9 @@ def repl(t):
 pcb=h/'PocketProbeX.kicad_pcb';s=pcb.read_text();s=repl(s)
 assert s.count('RevH_')==9,s.count('RevH_')
 # User-facing identifiers in clear PCB areas. Final DRC must approve these.
-labels=[('UP',154.0,138.0,.85,0),('UART / I2C',149.0,152.0,.75,0),('5V IN',133.0,77.0,.8,0),('USB HOST',150.0,88.0,.8,0),('microSD',112.0,104.0,.8,1)]
+labels=[('UP',154.0,138.0,.85,0),('UART / I2C',149.0,152.0,.75,0),('5V IN',133.0,77.0,.8,0),('USB HOST',150.0,88.0,.8,0),('microSD',114.0,104.0,.8,1)]
 # Only add UP and rear SD legend at clear positions; remaining connector legends live on the case panel.
-labels=[('UP',154.0,138.0,.85,0),('microSD',112.0,104.0,.8,1)]
+labels=[('UP',154.0,138.0,.85,0),('microSD',114.0,104.0,.8,1)]
 for t,x,y,size,side in labels:
  mirror=' (justify mirror)' if side else ''
  line=f'(gr_text "{t}" (at {x} {y}) (layer "{["F","B"][side]}.SilkS") (effects (font (size {size} {size}) (thickness .14)){mirror}))'
