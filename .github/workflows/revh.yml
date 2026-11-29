@@ -17,7 +17,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/ppx-bin"
           cat > "$RUNNER_TEMP/ppx-bin/kicad-cli" <<'SH'
           #!/bin/bash
-          exec docker run --rm -v "$PWD:/work" -v /tmp/standalone:/tmp/standalone -w /work --entrypoint kicad-cli kicad/kicad:10.0.8 "$@"
+          exec docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD:/work" -v /tmp/standalone:/tmp/standalone -w /work --entrypoint kicad-cli kicad/kicad:10.0.8 "$@"
           SH
           chmod +x "$RUNNER_TEMP/ppx-bin/kicad-cli"
           echo "$RUNNER_TEMP/ppx-bin" >> "$GITHUB_PATH"
@@ -25,7 +25,8 @@ jobs:
       - name: Native cleanup and verification
         run: |
           mkdir -p project/validation/revh
-          docker run --rm -v "$PWD:/work" -w /work --entrypoint /usr/bin/python3 kicad/kicad:10.0.8 revh/cleanup.py project/hardware/PocketProbeX.kicad_pcb project/validation/revh
+          chmod -R u+rwX project
+          docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD:/work" -w /work --entrypoint /usr/bin/python3 kicad/kicad:10.0.8 revh/cleanup.py project/hardware/PocketProbeX.kicad_pcb project/validation/revh
           cat project/validation/revh/drc.rpt
           kicad-cli sch erc --exit-code-violations -o project/validation/revh/erc.rpt project/hardware/PocketProbeX.kicad_sch
           cat project/validation/revh/erc.rpt
