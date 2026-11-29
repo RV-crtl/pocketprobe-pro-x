@@ -14,3 +14,6 @@ SHA-256: `51db39b46c2276a60476809dd3be5c0bdc17182772fcd5f037c172f09cc3b279`
 140/149 nets connected; 638/647 electrical pads connected to largest respective net island. 3,120 tracks, 518 vias. Independent structural/geometric checks pass within their modeled scope. Native ERC/DRC not executed. **Nine nets remain incomplete, including STM32 VSS pin 31, USB CC1 and D+. Do not power or fabricate.** Exact footprints and zone refill required. Target firmware and physical validation outstanding. Estimated electronics BOM USD 62.45, not a supplier quote.
 
 See [engineering review](docs/REV_E.md) for blockers and the SWD pin map. Safe only for isolated low-energy electronics; no CAT/mains rating. Battery pack charged separately. HeyPCB entry eligibility must be confirmed with organiser.
+
+## Complete project archive
+The complete project is stored in seven verified binary parts under `archive/`. On Linux, macOS (with `sha256sum` installed) or Git Bash, run `bash restore-project.sh` from the repo root to reconstruct, checksum and extract all 334 original files into `project/`. The KiCad-only ZIP is also directly downloadable. Native verification workflow is configured to fail on real violations; no native pass has been established.

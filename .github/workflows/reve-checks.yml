@@ -1,0 +1,32 @@
+name: Rev E engineering checks
+on:
+  push:
+    paths:
+      - 'archive/**'
+      - 'restore-project.sh'
+      - '.github/workflows/reve-checks.yml'
+  pull_request:
+  workflow_dispatch:
+jobs:
+  independent:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash restore-project.sh
+      - run: python -m pip install numpy shapely matplotlib
+      - working-directory: project
+        run: python tools/verify.py && python tools/check_board.py && python tools/verify_final.py
+      - working-directory: project
+        run: gcc -std=c11 -Wall -Wextra -Werror -pedantic -I firmware firmware/ppx_core.c tests/test_core.c -lm -o /tmp/ppx_test && /tmp/ppx_test
+  native:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash restore-project.sh
+      - run: sudo apt-get update && sudo apt-get install -y kicad
+      - run: bash project/tools/native_check.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-kicad-reports
+          path: project/validation/native_*
