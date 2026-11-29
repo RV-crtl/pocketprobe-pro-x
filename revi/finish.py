@@ -132,7 +132,7 @@ def path(points,d,w=.18):
  if not safe(g,d):return
  art.extend(line(a,b,['F.SilkS','B.SilkS'][d],w) for a,b in zip(points,points[1:]));obs[d].append(g)
 for a in [
- ('5V IN',139,83,.8,0,2,2),('USB HOST',150,89,.8,0,2,1.5),('UART / I2C',148,146,.75,1,2,2),
+ ('5V IN',139,83,.8,0,2,2),('USB HOST',150,89,.8,0,2,1.5),('UART / I2C',148,146,.8,1,2,2),
  ('ANALOG',112,102,.9,0,0,2),('CONTROL',148,140,.8,1,2,2),('STM32 / ESP32',126,94,.9,1,2,2),
  ('SERVICE',175,135,1.,1,0,1.5),('REGULATED 5V ONLY',153,124,.8,1,3,2),
  ('PPX',110,140,2.4,0,2,2),('FIELD LAB',110,144,.85,0,2,2),('01 / ANALOG',110,148,.8,0,2,1),
