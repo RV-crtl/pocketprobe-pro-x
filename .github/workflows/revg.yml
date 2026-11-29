@@ -36,11 +36,18 @@ jobs:
           cd project
           kicad-cli pcb render --side top --width 1800 --height 1400 -o validation/revg/top.png hardware/PocketProbeX.kicad_pcb || true
           kicad-cli pcb render --side bottom --width 1800 --height 1400 -o validation/revg/bottom.png hardware/PocketProbeX.kicad_pcb || true
+      - name: Host firmware tests
+        run: |
+          cd project
+          gcc -std=c11 -Wall -Wextra -Werror -pedantic -I firmware firmware/ppx_core.c tests/test_core.c -lm -o /tmp/ppx_core && /tmp/ppx_core
+          gcc -std=c11 -Wall -Wextra -Werror -pedantic -I firmware firmware/ppx_core.c firmware/ppx_ui.c tests/test_ui.c -lm -o /tmp/ppx_ui && /tmp/ppx_ui
       - name: Package editable project and reports
         if: always()
         run: |
+          cp -r revg/target project/firmware/target
+          cp README.md project/README.md
           cd project
-          zip -qr ../PocketProbeX_RevG.zip hardware firmware mechanical docs tests validation/revg validation/rev_g_changes.json
+          zip -qr ../PocketProbeX_RevG.zip README.md hardware firmware mechanical docs tests validation/revg validation/rev_g_changes.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:

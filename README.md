@@ -1,22 +1,20 @@
-# PocketProbe Pro X — Rev F review / Rev E baseline
+# PocketProbe Pro X | Rev G
+Portable, dual-processor diagnostics workstation design with integrated 1.54-inch 240 × 240 TFT.
 
-**Capture. Diagnose. Generate. Connect.**
+## Verified CAD status
+Native KiCad 10.0.8, 29 November 2026, [run 46239862568](https://github.com/RV-crtl/pocketprobe-pro-x/actions/runs/46239862568): ERC 0 errors / 0 warnings; DRC 0 errors / 0 warnings, 0 unconnected pads, 0 schematic parity issues. Native zone refill completed. 88 × 64 mm, six layers, 203 parts. Existing configured checks and 0.13 mm clearance / 0.25 mm drill profile retained; physical fabrication tolerance and land patterns are not certified. No fabrication approval.
 
-Portable embedded diagnostics workstation — STM32G474 acquisition engine and ESP32-S3 communications; dual analogue channels, 16-bit precision measurement, logic capture, waveform generation, CAN-FD, RS-485, USB-C, USB-A, Ethernet, Wi-Fi/BLE, TFT, microSD and removable regulated rechargeable 5 V battery pack.
+## Reconstruct and open
+```sh
+bash restore-project.sh
+python3 revf/prepare.py project
+python3 revg/prepare.py project
+cp -r revg/target project/firmware/target
+```
+Open project/hardware/PocketProbeX.kicad_pro in KiCad 10.0.8. The original Rev E ZIP is historical and unchanged. Native CI provides the refilled board, ERC/DRC reports and renders as [RevG-native artifact](https://github.com/RV-crtl/pocketprobe-pro-x/actions/runs/46239862568/artifacts/15301776155).
 
-## Download and open
-[KiCad import archive](PocketProbeX_RevE_KiCad_Import.zip) contains the editable project, five hierarchical schematic sheets, PCB, local symbols and footprints, approximate 3D models, pin netlist and BOM. Extract together and open PocketProbeX.kicad_pro in KiCad 8 or compatible.
+## Display
+Rev G includes target source for sequential analogue measurements, INA226 current and power, digital samples, SPI transport, ST7789 rendering and physical keys. See [firmware bring-up](revg/target/README.md). Target compilation is checked independently; neither hardware nor calibrated performance is demonstrated. Full network/USB/storage/bus protocol modes and waveform generation are still architecture targets.
 
-SHA-256: `51db39b46c2276a60476809dd3be5c0bdc17182772fcd5f037c172f09cc3b279`
-
-## Rev E status
-88 × 64 mm; 6 layers; 203 parts. Rear edge-facing SD socket, directional navigation cluster and dedicated capture, SWD header, 8 MHz HSE, grouped BOM.
-140/149 nets connected; 638/647 electrical pads connected to largest respective net island. 3,120 tracks, 518 vias. Independent structural/geometric checks pass within their modeled scope. Native KiCad 10.0.8: ERC 0, baseline DRC 1,000 reported violations, nine unconnected items and 18 parity issues. The independent checks are not a substitute for native DRC. **Nine nets remain incomplete, including STM32 VSS pin 31, USB CC1 and D+. Do not power or fabricate.** Exact footprints and zone refill required. Target firmware and physical validation outstanding. Estimated electronics BOM USD 62.45, not a supplier quote.
-
-See [engineering review](docs/REV_E.md) for blockers and the SWD pin map. Safe only for isolated low-energy electronics; no CAT/mains rating. Battery pack charged separately. HeyPCB entry eligibility must be confirmed with organiser.
-
-## Complete project archive
-The complete project is stored in seven verified binary parts under `archive/`. On Linux, macOS (with `sha256sum` installed) or Git Bash, run `bash restore-project.sh` from the repo root to reconstruct, checksum and extract all 334 original files into `project/`. The KiCad-only ZIP is also directly downloadable. Native verification workflow is configured to fail on real violations; no fabrication-ready DRC pass has been established.
-
-## Rev F review candidate (not a release)
-The [Rev F overlay](revf/REVIEW.md) adds a portable standalone display UI and intentional no-connect parity fixes, provisional fabrication-profile reconciliation and enclosure aperture/silk changes. Build with `bash restore-project.sh` then `python3 revf/prepare.py project`. The overlay deliberately preserves the original archive. [Native candidate verification and downloadable artifact](https://github.com/RV-crtl/pocketprobe-pro-x/actions/runs/46236391220). Physical screen, target firmware and nine incomplete routes are still outstanding; no fabrication or functional release claim.
+## Manufacturing gate
+All local footprints are provisional. Specifically J2 generic USB-C footprint does not match the USB4105-GF-A recommended physical pad arrangement; do not order this board for that connector. Verify every selected vendor footprint including module pin pitch/orientation and connector cutouts, approved board stackup, thermal/current handling and supply protection before fabrication. Existing ERC/DRC exclusions (courtyard missing, via centring, symbol footprint filter etc.) are visible in raw reports. No new checks disabled for Rev G. Low-energy isolated electronics only, no mains/CAT rating. Confirm competition eligibility for externally designed and imported CAD.
