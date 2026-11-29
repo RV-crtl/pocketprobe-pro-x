@@ -1,0 +1,45 @@
+name: Rev F review candidate
+on:
+  push:
+    paths:
+      - 'revf/**'
+      - '.github/workflows/revf-review.yml'
+  workflow_dispatch:
+jobs:
+  review:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash restore-project.sh
+      - run: python3 revf/prepare.py project
+      - name: Test standalone display model
+        run: |
+          gcc -std=c11 -Wall -Wextra -Werror -pedantic -Iproject/firmware project/firmware/ppx_core.c project/firmware/ppx_ui.c project/tests/test_ui.c -lm -o /tmp/test_ui
+          /tmp/test_ui
+      - name: Install KiCad
+        run: |
+          sudo add-apt-repository --yes ppa:kicad/kicad-10.0-releases
+          sudo apt-get update
+          sudo apt-get install -y kicad
+          kicad-cli version
+      - name: Native checks on same project stem
+        run: |
+          cd project
+          mkdir -p validation/revf
+          set +e
+          kicad-cli sch erc --exit-code-violations -o validation/revf/erc.rpt hardware/PocketProbeX.kicad_sch
+          erc=$?
+          kicad-cli pcb drc --refill-zones --save-board --schematic-parity --exit-code-violations -o validation/revf/drc.rpt hardware/PocketProbeX.kicad_pcb
+          drc=$?
+          printf 'ERC=%s DRC=%s\n' "$erc" "$drc" | tee validation/revf/status.txt
+          test "$erc" = 0 && test "$drc" = 0
+      - name: Package review candidate even if rules fail
+        if: always()
+        run: |
+          cd project
+          zip -qr ../PocketProbeX_RevF_REVIEW_NOT_FOR_FAB.zip hardware firmware mechanical docs tests validation/revf
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: RevF-review-not-for-fabrication
+          path: PocketProbeX_RevF_REVIEW_NOT_FOR_FAB.zip
