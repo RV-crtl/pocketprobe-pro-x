@@ -1,23 +1,16 @@
-# PocketProbe Pro X
+# PocketProbe Pro X — Rev E
 
-Portable embedded diagnostics workstation: STM32G474 real-time acquisition, ESP32-S3 communications, dual analogue channels, precision DC and current measurement, logic capture, DAC/PWM, CAN, RS-485, USB-C device, USB-A host, Ethernet, Wi-Fi/BLE, display and microSD. A protected removable regulated 5 V battery pack supports mobile operation.
+**Capture. Diagnose. Generate. Connect.**
 
-**Status: engineering prototype candidate, not fabrication-ready.** No physical validation or native ERC/DRC pass has been established. The complete Rev E CAD package is delivered separately in the conversation and needs to be added to this repository; do not mistake this README for the complete project.
+Portable embedded diagnostics workstation — STM32G474 acquisition engine and ESP32-S3 communications; dual analogue channels, 16-bit precision measurement, logic capture, waveform generation, CAN-FD, RS-485, USB-C, USB-A, Ethernet, Wi-Fi/BLE, TFT, microSD and removable regulated rechargeable 5 V battery pack.
 
-## Repository layout after CAD import
+## Download and open
+[KiCad import archive](PocketProbeX_RevE_KiCad_Import.zip) contains the editable project, five hierarchical schematic sheets, PCB, local symbols and footprints, approximate 3D models, pin netlist and BOM. Extract together and open PocketProbeX.kicad_pro in KiCad 8 or compatible.
 
-- `hardware/` — master KiCad project, schematic, PCB, local libraries and BOM
-- `firmware/` — host-tested measurement and packet framing core; target integration pending
-- `mechanical/` — enclosure concept
-- `tools/` — independent checks and native KiCad validation script
-- `validation/` — routing/connectivity and geometry evidence
-- `docs/` — design review and renders
+SHA-256: `51db39b46c2276a60476809dd3be5c0bdc17182772fcd5f037c172f09cc3b279`
 
-## Release gate
+## Rev E status
+88 × 64 mm; 6 layers; 203 parts. Rear edge-facing SD socket, directional navigation cluster and dedicated capture, SWD header, 8 MHz HSE, grouped BOM.
+140/149 nets connected; 638/647 electrical pads connected to largest respective net island. 3,120 tracks, 518 vias. Independent structural/geometric checks pass within their modeled scope. Native ERC/DRC not executed. **Nine nets remain incomplete, including STM32 VSS pin 31, USB CC1 and D+. Do not power or fabricate.** Exact footprints and zone refill required. Target firmware and physical validation outstanding. Estimated electronics BOM USD 62.45, not a supplier quote.
 
-1. Verify manufacturer land patterns and all pin assignments.
-2. Run native KiCad ERC, refill zones, and run DRC including schematic parity.
-3. Complete any outstanding routes and recheck USB signal integrity, power-path current rating, and mechanical fit.
-4. Compile target firmware and validate on current-limited bench power before field use.
-
-For isolated low-energy electronics only. Not CAT-rated or intended for mains. Battery pack is charged separately.
+See [engineering review](docs/REV_E.md) for blockers and the SWD pin map. Safe only for isolated low-energy electronics; no CAT/mains rating. Battery pack charged separately. HeyPCB entry eligibility must be confirmed with organiser.
