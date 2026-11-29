@@ -10,15 +10,22 @@ jobs:
       - uses: actions/checkout@v4
       - run: bash restore-project.sh
       - run: python3 revf/prepare.py project && python3 revg/prepare.py project && python3 revh/prepare.py project
-      - run: |
-          sudo add-apt-repository --yes ppa:kicad/kicad-10.0-releases
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends kicad
-          kicad-cli version
+      - name: Pull pinned official KiCad container
+        run: |
+          docker pull kicad/kicad:10.0.8
+          docker run --rm --entrypoint kicad-cli kicad/kicad:10.0.8 version
+          mkdir -p "$RUNNER_TEMP/ppx-bin"
+          cat > "$RUNNER_TEMP/ppx-bin/kicad-cli" <<'SH'
+          #!/bin/bash
+          exec docker run --rm -v "$PWD:/work" -v /tmp/standalone:/tmp/standalone -w /work --entrypoint kicad-cli kicad/kicad:10.0.8 "$@"
+          SH
+          chmod +x "$RUNNER_TEMP/ppx-bin/kicad-cli"
+          echo "$RUNNER_TEMP/ppx-bin" >> "$GITHUB_PATH"
+          mkdir -p /tmp/standalone
       - name: Native cleanup and verification
         run: |
           mkdir -p project/validation/revh
-          /usr/bin/python3 revh/cleanup.py project/hardware/PocketProbeX.kicad_pcb project/validation/revh
+          docker run --rm -v "$PWD:/work" -w /work --entrypoint /usr/bin/python3 kicad/kicad:10.0.8 revh/cleanup.py project/hardware/PocketProbeX.kicad_pcb project/validation/revh
           cat project/validation/revh/drc.rpt
           kicad-cli sch erc --exit-code-violations -o project/validation/revh/erc.rpt project/hardware/PocketProbeX.kicad_sch
           cat project/validation/revh/erc.rpt
@@ -42,7 +49,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: RevH-native
+          name: RevH-build
           path: PocketProbeX_RevH.zip
       - name: Final native gate
-        run: kicad-cli pcb drc --schematic-parity --exit-code-violations -o /tmp/final.rpt project/hardware/PocketProbeX.kicad_pcb
+        run: kicad-cli pcb drc --schematic-parity --exit-code-violations -o project/validation/revh/final.rpt project/hardware/PocketProbeX.kicad_pcb
