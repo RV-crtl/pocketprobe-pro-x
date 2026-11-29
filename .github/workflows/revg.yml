@@ -1,0 +1,42 @@
+name: Rev G native repair validation
+on:
+  push:
+    paths:
+      - 'revg/**'
+      - '.github/workflows/revg.yml'
+  workflow_dispatch:
+jobs:
+  hardware:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash restore-project.sh
+      - run: python3 revf/prepare.py project && python3 revg/prepare.py project
+      - name: Install KiCad
+        run: |
+          sudo add-apt-repository --yes ppa:kicad/kicad-10.0-releases
+          sudo apt-get update
+          sudo apt-get install -y kicad
+          kicad-cli version
+      - name: Native checks and refill
+        run: |
+          cd project
+          mkdir -p validation/revg
+          set +e
+          kicad-cli sch erc --exit-code-violations -o validation/revg/erc.rpt hardware/PocketProbeX.kicad_sch
+          erc=$?
+          kicad-cli pcb drc --refill-zones --save-board --schematic-parity --exit-code-violations -o validation/revg/drc.rpt hardware/PocketProbeX.kicad_pcb
+          drc=$?
+          cat validation/revg/erc.rpt validation/revg/drc.rpt
+          printf 'ERC=%s DRC=%s\n' "$erc" "$drc" | tee validation/revg/status.txt
+          test "$erc" = 0 && test "$drc" = 0
+      - name: Package editable project and reports
+        if: always()
+        run: |
+          cd project
+          zip -qr ../PocketProbeX_RevG.zip hardware firmware mechanical docs tests validation/revg validation/rev_g_changes.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: RevG-native
+          path: PocketProbeX_RevG.zip
