@@ -14,7 +14,7 @@ for ref,pins in nc.items():
 lines=[]; ref=None; done=set()
 for line in s.splitlines():
     if line.startswith("(footprint "): ref=None
-    m=re.search(r'\(property "Reference" "([^"]+)"',line)
+    m=re.search(r'\(fp_text reference "([^"]+)"',line)
     if m: ref=m.group(1)
     m=re.match(r'\s*\(pad "([^"]+)"',line)
     if m and (ref,m.group(1)) in names:
@@ -22,15 +22,16 @@ for line in s.splitlines():
         number,name=names[key]
         line=line.rstrip()[:-1]+f' (net {number} "{name}"))'
         done.add(key)
-    if ref=="J9" and '(property "Value" "J9"' in line:
-        line=line.replace('(property "Value" "J9"', '(property "Value" "Current path 0-24 V / 0.5 A"')
+    if ref=="J9" and '(fp_text value ' in line:
+        line=line.replace(r"0\u201324 V / 0.5 A","0-24 V / 0.5 A")
     # Remove undersized internal reference labels, keep functional labels where they fit.
     if line.startswith('(gr_text '):
         if re.search(r'\(size 0\.62 0\.62\)',line):
+            if line.endswith(')))))'): lines.append(')')
             continue
         if '(layer "B.SilkS")' in line and ('PocketProbe' in line or 'POCKETPROBE' in line):
             continue
-        line=line.replace('(size 0.65 0.65)','(size 0.8 0.8)')
+        line=line.replace('(size 0.65 0.65)','(size 0.8 0.8)').replace('(size 0.75 0.75)','(size 0.8 0.8)').replace('REV E /','REV F /')
     lines.append(line)
 assert len(done)==17, (len(done),done)
 s="\n".join(lines)+"\n"
