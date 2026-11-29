@@ -1,0 +1,3 @@
+# Rev H firmware — compile-verified prototype
+
+Target firmware is in target/. Build with PlatformIO: `pio run -d target` from firmware/. Both STM32 and ESP32 builds passed in Rev G, and the target source is unchanged. Portable core and UI tests are available under tests/. This is an uncalibrated prototype: no physical bring-up, no guarantee of boot or full operation. Only the basic acquisition, display and navigation pipeline is implemented; higher-speed capture, buses, network, logging, generator and resistance modes remain design targets. Keep outputs disabled unless the hardware is qualified. See target/README.md.

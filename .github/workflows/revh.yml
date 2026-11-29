@@ -14,6 +14,7 @@ jobs:
         run: |
           python3 -m pip install shapely==2.1.2 networkx==3.6.1
           python3 revh/normalize.py project/hardware/PocketProbeX.kicad_pcb
+          python3 revh/polish.py project
       - name: Pull pinned official KiCad container
         run: |
           docker pull kicad/kicad:10.0.8
@@ -47,6 +48,7 @@ jobs:
           cp revh/enclosure.scad project/mechanical/enclosure_concept.scad
           cp -r revg/target project/firmware/target
           cp revh/README.md project/README.md
+          cp revh/FIRMWARE.md project/firmware/README.md
           cd project
           kicad-cli pcb render --side top --width 1800 --height 1500 -o validation/revh/top.png hardware/PocketProbeX.kicad_pcb || true
           kicad-cli pcb render --side bottom --width 1800 --height 1500 -o validation/revh/bottom.png hardware/PocketProbeX.kicad_pcb || true
